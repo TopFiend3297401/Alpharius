@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Pricing</title>
+<style>
+body { font: 16px system-ui, sans-serif; background: #fff; margin: 0; color: #111; }
+h1 { text-align: center; margin: 40px 0 30px; }
+.row { display: flex; gap: 24px; justify-content: center; }
+.card { width: 260px; border: 1px solid #d1d5db; border-radius: 12px; padding: 24px; position: relative; }
+.card.pop { border: 3px solid #7c3aed; background: #f5f3ff; }
+.badge { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #7c3aed; color: #fff; padding: 4px 12px; border-radius: 99px; font-size: 13px; }
+.price { font-size: 40px; font-weight: 700; margin: 12px 0; }
+button { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #111; background: #fff; font-size: 15px; }
+.pop button { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+</style></head><body>
+<h1>Choose a plan</h1>
+<div class="row">
+  <div class="card"><h2>Basic</h2><div class="price">£9</div><p>1 project</p><button>Start Basic</button></div>
+  <div class="card pop"><span class="badge">Most popular</span><h2>Pro</h2><div class="price">£24</div><p>10 projects</p><button>Start Pro</button></div>
+  <div class="card"><h2>Team</h2><div class="price">£59</div><p>Unlimited projects</p><button>Start Team</button></div>
+</div>
+</body></html>

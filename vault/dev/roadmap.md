@@ -63,6 +63,15 @@ Projects, status, and next actions. Working note — expect churn. Dates absolut
 - **Direction:** state each Alpharius finding as a requirement first (the model sees its tool list; bash cannot leave the workspace; identical calls are interrupted; done is decided by an oracle) and the per-harness mechanism second. The docs brain still reads as an OpenCode manual; convert note by note, not in one rewrite.
 - Open: does the Alpharius tool inventory (always-on in OpenCode) have an equivalent worth building for Pi and DSH, given the request-size cost?
 
+## P7 — screen-to-text for models without vision (v0.1 built 2026-12-05)
+
+- `projects/screen-text/`: a CLI + library (own `uv` env) that turns a page or screenshots into text:
+  DOM with measured layout flags, OCR with positions, colour regions, frame diffs, an optional
+  captioner. Exposed as the exoskeleton's opt-in `look_at_screen` tool and the `screen-text` skill.
+  Design, decisions and the eval: [[screen-text-design]].
+- Next: the GPU run of the layer eval (`eval/run-gpu.sh`), then a live task where a text-only model
+  builds a page and fixes what the tool reports (the real test is the loop, not the Q&A).
+
 ## P5 — upstream feedback (later)
 
 - Anything generally useful discovered here goes back to the OpenCode project as issues or PRs: small-model ergonomics, permission examples, repeat-call detection in the loop.

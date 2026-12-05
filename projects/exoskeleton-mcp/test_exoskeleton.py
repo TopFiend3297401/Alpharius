@@ -226,6 +226,84 @@ class TestServer(unittest.TestCase):
         self.assertIn("identical", text.lower())
 
 
+class TestLookAtScreen(unittest.TestCase):
+    """The opt-in screen tool: off by default, jailed, calm when screen-text is missing, real when present."""
+
+    def setUp(self):
+        import os
+        self.root = Path(tempfile.mkdtemp())
+        make_tree(self.root)
+        self._env = {k: os.environ.get(k) for k in ("EXOSKELETON_SCREEN", "EXOSKELETON_SCREEN_TEXT")}
+        os.environ["EXOSKELETON_SCREEN"] = "1"
+        os.environ.pop("EXOSKELETON_SCREEN_TEXT", None)
+        self.server = exo.Server(self.root)
+
+    def tearDown(self):
+        import os
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(self.root)
+
+    def tool(self, arguments, id_=2):
+        resp = self.server.handle({"jsonrpc": "2.0", "id": id_, "method": "tools/call",
+                                   "params": {"name": "look_at_screen", "arguments": arguments}})
+        r = resp["result"]
+        return r["content"][0]["text"], r.get("isError", False)
+
+    def test_off_by_default(self):
+        import os
+        os.environ.pop("EXOSKELETON_SCREEN")
+        server = exo.Server(self.root)
+        names = [t["name"] for t in server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]]
+        self.assertNotIn("look_at_screen", names)
+        resp = server.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                              "params": {"name": "look_at_screen", "arguments": {"targets": ["x.png"]}}})
+        self.assertEqual(resp["error"]["code"], -32602)
+
+    def test_listed_when_enabled(self):
+        names = [t["name"] for t in self.server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]]
+        self.assertIn("look_at_screen", names)
+
+    def test_path_outside_root_refused(self):
+        text, is_err = self.tool({"targets": ["../../etc/passwd"]})
+        self.assertTrue(is_err)
+        self.assertIn("outside the project root", text)
+
+    def test_file_url_refused(self):
+        text, is_err = self.tool({"targets": ["file:///etc/passwd"]})
+        self.assertTrue(is_err)
+        self.assertIn("Only http(s)", text)
+
+    def test_missing_screen_text_is_calm(self):
+        import os
+        os.environ["EXOSKELETON_SCREEN_TEXT"] = str(self.root / "nowhere")
+        (self.root / "shot.png").write_bytes(b"x")
+        text, is_err = self.tool({"targets": ["shot.png"]})
+        self.assertTrue(is_err)
+        self.assertIn("not available here", text)
+
+    def test_real_look_at_an_image(self):
+        import subprocess
+        project = exo.screen_text_dir()
+        if not shutil.which("uv") or not (project / ".venv").is_dir():
+            self.skipTest("screen-text not installed (uv sync --all-extras in projects/screen-text): SKIPPED")
+        # Draw the image with screen-text's own Pillow, so this test needs nothing new.
+        subprocess.run(["uv", "run", "--quiet", "--project", str(project), "python", "-c",
+                        "from PIL import Image, ImageDraw; im = Image.new('RGB', (400, 300), 'white'); "
+                        "ImageDraw.Draw(im).rectangle([20, 200, 80, 280], fill=(220, 40, 40)); "
+                        f"im.save({str(self.root / 'shot.png')!r})"], check=True, timeout=120)
+        text, is_err = self.tool({"targets": ["shot.png"], "layers": "regions"})
+        self.assertFalse(is_err, text)
+        self.assertRegex(text, r"red \d+ cells, bottom-left")
+        # Looking again after a fix is normal: no repeat block on the third look.
+        self.tool({"targets": ["shot.png"], "layers": "regions"}, id_=3)
+        text, is_err = self.tool({"targets": ["shot.png"], "layers": "regions"}, id_=4)
+        self.assertFalse(is_err, text)
+
+
 class TestStdioIntegration(unittest.TestCase):
     def test_initialize_and_list_over_stdio(self):
         import json

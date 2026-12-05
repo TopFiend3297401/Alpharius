@@ -6,6 +6,8 @@ Zero dependencies. See ../../vault/dev/exoskeleton-mcp-design.md for the design.
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -200,16 +202,93 @@ TOOLS = [
 ]
 
 
+# Opt-in (EXOSKELETON_SCREEN=1): every listed tool costs prompt tokens on every request, and most
+# tasks have no screen. The work is done by the separate screen-text project (its own uv env, with
+# Chromium and OCR); this server stays zero-dependency and only shells out to it.
+SCREEN_TOOL = {
+    "name": "look_at_screen",
+    "description": (
+        "Describe a screen in text, for when you cannot see images. Give one page (an .html file "
+        "in the project or a localhost URL) or image files in time order. You get the page's "
+        "elements with positions, colours and flags (TEXT-CLIPPED, OVERLAPS, LOW-CONTRAST, "
+        "OUTSIDE-VIEWPORT), the text read from the pixels, the colour regions, and what moved "
+        "between frames. Use frames=3 to check animation; keys to press a key first."
+    ),
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "targets": {"type": "array", "items": {"type": "string"},
+                        "description": "One .html file or localhost URL, or image paths in time order"},
+            "layers": {"type": "string",
+                       "description": "Optional comma list from dom,ocr,regions,grid,diff"},
+            "frames": {"type": "integer", "description": "Page only: screenshots to take (2+ shows motion)"},
+            "keys": {"type": "array", "items": {"type": "string"},
+                     "description": "Page only: keys to press before capturing, e.g. ArrowRight"},
+        },
+        "required": ["targets"],
+    },
+}
+SCREEN_TIMEOUT = 120
+
+
+def screen_text_dir():
+    env = os.environ.get("EXOSKELETON_SCREEN_TEXT")
+    return Path(env) if env else Path(__file__).resolve().parent.parent / "screen-text"
+
+
 class Server:
     """Legacy-era (initialize-handshake) MCP server over newline-delimited JSON-RPC."""
 
     def __init__(self, root):
         self.root = Path(root).resolve()
         self.repeats = RepeatDetector()
+        self.screen = os.environ.get("EXOSKELETON_SCREEN") == "1"
 
     def _echo(self):
         n = sum(1 for _ in _iter_files(self.root))
         return f"\n—\nProject root: {self.root} ({n} files). Paths above are repo-relative."
+
+    def _tool_look_at_screen(self, args):
+        targets = args.get("targets") or []
+        if isinstance(targets, str):
+            targets = [targets]
+        if not targets:
+            raise EditError("Give at least one target: an .html file, a localhost URL, or image paths.")
+        resolved = []
+        for t in targets:
+            if "://" in t:
+                if not t.startswith(("http://", "https://")):
+                    raise EditError("Only http(s) URLs on localhost, or files inside the project, can be looked at.")
+                resolved.append(t)  # screen-text itself refuses anything but localhost
+            else:
+                p = confine(self.root, t)
+                if not p.is_file():
+                    raise EditError(f"'{t}' does not exist. Use find_file to locate the file you meant.")
+                resolved.append(str(p))
+        project = screen_text_dir()
+        uv = shutil.which("uv")
+        if not uv or not (project / "pyproject.toml").is_file():
+            raise EditError(
+                "look_at_screen is not available here: it needs `uv` and the screen-text project "
+                f"at {project}. Carry on without it; do not retry."
+            )
+        cmd = [uv, "run", "--quiet", "--project", str(project), "--extra", "web", "--extra", "ocr",
+               "screen-text", *resolved]
+        if args.get("layers"):
+            cmd += ["--layers", str(args["layers"])]
+        if args.get("frames"):
+            cmd += ["--frames", str(int(args["frames"]))]
+        for k in args.get("keys") or []:
+            cmd += ["--press", str(k)]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=SCREEN_TIMEOUT,
+                                  cwd=str(self.root))
+        except subprocess.TimeoutExpired:
+            raise EditError(f"look_at_screen gave up after {SCREEN_TIMEOUT} s. Try one frame or fewer layers.")
+        if proc.returncode != 0:
+            msg = (proc.stderr.strip().splitlines() or ["no detail"])[-1]
+            raise EditError(f"look_at_screen failed: {msg}")
+        return proc.stdout.rstrip() + self._echo()
 
     def _tool_find_file(self, args):
         results = resolve_query(self.root, args["query"])
@@ -256,10 +335,14 @@ class Server:
             "read_file": self._tool_read_file,
             "edit_file": self._tool_edit_file,
         }
+        if self.screen:
+            handlers["look_at_screen"] = self._tool_look_at_screen
         if name not in handlers:
             return _error(req_id, -32602, f"Unknown tool: {name}")
         arguments = params.get("arguments") or {}
-        repeat_msg = self.repeats.check(name, arguments)
+        # A repeated look is how a model checks its fix (the edit may come from the harness's own
+        # tools, which this server cannot see), so look_at_screen is exempt from repeat detection.
+        repeat_msg = None if name == "look_at_screen" else self.repeats.check(name, arguments)
         if repeat_msg:
             return _tool_result(req_id, repeat_msg, is_error=True)
         try:
@@ -284,7 +367,7 @@ class Server:
         if method == "ping":
             return _result(req_id, {})
         if method == "tools/list":
-            return _result(req_id, {"tools": TOOLS})
+            return _result(req_id, {"tools": TOOLS + ([SCREEN_TOOL] if self.screen else [])})
         if method == "tools/call":
             return self._call_tool(req_id, request.get("params") or {})
         return _error(req_id, -32601, f"Method not found: {method}")

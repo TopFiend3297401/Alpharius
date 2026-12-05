@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Motion</title>
+<style>body { margin: 0; background: #fff; } canvas { display: block; }</style></head><body>
+<canvas id="c" width="800" height="600"></canvas>
+<script>
+const g = document.getElementById('c').getContext('2d');
+const t0 = performance.now();
+function draw(now) {
+  const t = (now - t0) / 1000;
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 800, 600);
+  g.fillStyle = '#22a447'; g.beginPath(); g.arc(100 + 220 * t, 200, 30, 0, 7); g.fill();   // ball moves right
+  g.fillStyle = '#d32f2f'; g.fillRect(600, 520 - 160 * t, 50, 50);                          // square moves up
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script></body></html>

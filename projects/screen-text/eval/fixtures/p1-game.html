@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Game</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style></head><body>
+<canvas id="c" width="800" height="600"></canvas>
+<script>
+const g = document.getElementById('c').getContext('2d');
+g.fillStyle = '#141a3c'; g.fillRect(0, 0, 800, 600);
+g.fillStyle = '#3a3a3a'; g.fillRect(0, 560, 800, 40);           // floor
+g.fillStyle = '#2b6cf0'; g.fillRect(60, 480, 60, 80);             // player
+g.fillStyle = '#e53935'; g.beginPath(); g.arc(700, 110, 40, 0, 7); g.fill();  // enemy
+g.fillStyle = '#f5d000'; g.beginPath(); g.arc(400, 300, 22, 0, 7); g.fill();  // coin
+g.fillStyle = '#ffffff'; g.font = 'bold 28px monospace';
+g.fillText('SCORE 120', 20, 40); g.fillText('LIVES 3', 640, 40);
+</script></body></html>

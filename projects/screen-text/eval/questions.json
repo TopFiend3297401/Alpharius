@@ -1,0 +1,59 @@
+{
+  "_about": "Known screens and questions. mode=page: the tool sees the page (DOM available). mode=image: the page is rendered to PNG frames and the tool sees ONLY the pixels, as it would for a game or a desktop app. accept: regex (case-insensitive) a correct answer matches; reject: regex a correct answer must not match. kind: text, state, colour, position, bug, motion.",
+  "fixtures": [
+    {"id": "f1-login", "target": "fixtures/f1-login.html", "mode": "page", "frames": 1, "size": "1280x800",
+     "questions": [
+       {"q": "What error message is shown?", "accept": "at least 12", "kind": "text"},
+       {"q": "Can the Sign in button be clicked right now? Answer yes or no.", "accept": "\\bno\\b", "reject": "\\byes\\b", "kind": "state"},
+       {"q": "What colour is the error message's background?", "accept": "red", "kind": "colour"}
+     ]},
+    {"id": "f2-pricing", "target": "fixtures/f2-pricing.html", "mode": "page", "frames": 1, "size": "1280x800",
+     "questions": [
+       {"q": "Which plan is marked as most popular?", "accept": "\\bpro\\b", "reject": "basic|team", "kind": "text"},
+       {"q": "What is the monthly price of the plan furthest to the right?", "accept": "59", "reject": "\\b9\\b|24", "kind": "position"},
+       {"q": "Which colour highlights the most popular plan?", "accept": "purple|violet", "kind": "colour"}
+     ]},
+    {"id": "f3-bugs", "target": "fixtures/f3-bugs.html", "mode": "page", "frames": 1, "size": "1280x800",
+     "questions": [
+       {"q": "Is any text cut off or truncated on this page? If so, which text?", "accept": "keyboard|walnut|title|ultra", "kind": "bug"},
+       {"q": "Is a button overlapping other content? If so, name the button.", "accept": "buy now", "kind": "bug"},
+       {"q": "Is the page wider than the screen, so it scrolls sideways? Answer yes or no.", "accept": "\\byes\\b", "reject": "\\bno\\b", "kind": "bug"},
+       {"q": "Which text would be hard to read because of poor contrast?", "accept": "offer ends", "kind": "bug"}
+     ]},
+    {"id": "p1-game", "target": "fixtures/p1-game.html", "mode": "image", "frames": 1, "size": "800x600",
+     "questions": [
+       {"q": "The player is a blue rectangle. In which part of the screen is it (for example top-left, centre, bottom-right)?", "accept": "bottom.?left|lower.?left", "kind": "position"},
+       {"q": "What is the score?", "accept": "120", "kind": "text"},
+       {"q": "What colour is the round enemy in the top-right corner?", "accept": "red", "kind": "colour"}
+     ]},
+    {"id": "p2-motion", "target": "fixtures/p2-motion.html", "mode": "image", "frames": 3, "interval": 400, "size": "800x600",
+     "questions": [
+       {"q": "There is a green ball. Which direction is it moving: left, right, up or down?", "accept": "\\bright\\b", "reject": "\\bleft\\b|\\bup\\b|\\bdown\\b", "kind": "motion"},
+       {"q": "There is a red square. Which direction is it moving: left, right, up or down?", "accept": "\\bup\\b|upward", "reject": "\\bleft\\b|\\bright\\b|\\bdown\\b", "kind": "motion"}
+     ]},
+    {"id": "p3-chart", "target": "fixtures/p3-chart.html", "mode": "image", "frames": 1, "size": "800x600",
+     "questions": [
+       {"q": "What is the chart's title?", "accept": "signups by quarter", "kind": "text"},
+       {"q": "The chart has one bar per quarter. Which quarter has the tallest bar?", "accept": "q3|third", "reject": "q1|q2|q4", "kind": "position"},
+       {"q": "What colour is the tallest bar?", "accept": "green", "reject": "blue", "kind": "colour"}
+     ]},
+    {"id": "p4-dialog", "target": "fixtures/p4-dialog.html", "mode": "image", "frames": 1, "size": "800x600",
+     "questions": [
+       {"q": "A dialog is open. What does it ask?", "accept": "delete 3 files", "kind": "text"},
+       {"q": "The dialog has two buttons. Which one is red? Give its label.", "accept": "delete", "reject": "cancel", "kind": "colour"},
+       {"q": "Is the Cancel button to the left or to the right of the other button?", "accept": "\\bleft\\b", "reject": "\\bright\\b", "kind": "position"}
+     ]},
+    {"id": "r1-simbio", "target": "real/simbio-rk4-2d.html", "mode": "page", "frames": 3, "interval": 700, "size": "1280x800",
+     "questions": [
+       {"q": "Which colour stands for predators?", "accept": "red", "kind": "colour"},
+       {"q": "Is the picture changing over time (is the simulation running)? Answer yes or no.", "accept": "\\byes\\b", "reject": "\\bno\\b", "kind": "motion"},
+       {"q": "There is one button near the top of the page (not the drop-down selector). What does it say?", "accept": "pause", "kind": "text"}
+     ]},
+    {"id": "r1-simbio-img", "target": "real/simbio-rk4-2d.html", "mode": "image", "frames": 3, "interval": 700, "size": "1280x800",
+     "questions": [
+       {"q": "Which colour stands for predators?", "accept": "red", "kind": "colour"},
+       {"q": "Is the picture changing over time (is the simulation running)? Answer yes or no.", "accept": "\\byes\\b", "reject": "\\bno\\b", "kind": "motion"},
+       {"q": "There is one button near the top of the page (not the drop-down selector). What does it say?", "accept": "pause", "kind": "text"}
+     ]}
+  ]
+}

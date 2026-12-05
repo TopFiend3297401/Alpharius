@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>App</title>
+<style>body { margin: 0; background: #fff; } canvas { display: block; }</style></head><body>
+<canvas id="c" width="800" height="600"></canvas>
+<script>
+const g = document.getElementById('c').getContext('2d');
+g.fillStyle = '#e8eef5'; g.fillRect(0, 0, 800, 600);
+g.fillStyle = '#1f2937'; g.fillRect(0, 0, 800, 50);
+g.fillStyle = '#fff'; g.font = '20px sans-serif'; g.fillText('Files', 20, 32);
+g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 0, 800, 600);                  // overlay
+g.fillStyle = '#ffffff'; g.fillRect(200, 190, 400, 220);                         // dialog
+g.fillStyle = '#111'; g.font = 'bold 26px sans-serif'; g.fillText('Delete 3 files?', 300, 250);
+g.font = '18px sans-serif'; g.fillStyle = '#444'; g.fillText('This cannot be undone.', 305, 285);
+g.fillStyle = '#d1d5db'; g.fillRect(250, 330, 130, 50);                          // Cancel (left)
+g.fillStyle = '#dc2626'; g.fillRect(420, 330, 130, 50);                          // Delete (right)
+g.font = 'bold 20px sans-serif'; g.fillStyle = '#111'; g.fillText('Cancel', 283, 362);
+g.fillStyle = '#fff'; g.fillText('Delete', 455, 362);
+</script></body></html>

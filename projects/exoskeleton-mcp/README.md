@@ -4,7 +4,7 @@ An MCP server that compensates for the tool-mechanics failures of very small cod
 Single file, Python 3, **zero dependencies** — the MCP stdio protocol is newline-delimited
 JSON-RPC, implemented directly.
 
-Status: v0.1.0, working. 28 tests, including a live stdio protocol round-trip:
+Status: v0.1.0, working. 34 tests, including a live stdio protocol round-trip:
 `python3 test_exoskeleton.py`.
 
 ## Tools
@@ -16,6 +16,13 @@ Status: v0.1.0, working. 28 tests, including a live stdio protocol round-trip:
 - `edit_file` — anchored fuzzy edit: exact match first, whitespace-insensitive second, must be
   unique either way. A missed anchor returns the *nearest actual text* from the file so the next
   attempt starts from reality, not memory.
+
+- `look_at_screen` (**opt-in**, `EXOSKELETON_SCREEN=1`) — describe a page or screenshots in text
+  for a model without vision: DOM elements with positions, colours and measured layout bugs, OCR,
+  colour regions, motion between frames. The work is done by `../screen-text/` (its own `uv`
+  environment); this server only shells out to it, so it stays zero-dependency. Off by default
+  because every listed tool costs prompt tokens on every request. Exempt from repeat detection:
+  looking again after a fix is the point.
 
 Server-side behaviours on every call: a structural repo jail (escape is impossible, not
 discouraged), repeat detection (the third identical call gets a corrective message instead of

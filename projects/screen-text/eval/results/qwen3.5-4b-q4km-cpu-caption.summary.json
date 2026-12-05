@@ -1,0 +1,123 @@
+{
+ "overall": {
+  "caption": [
+   22,
+   27
+  ],
+  "caption+ocr+regions+diff": [
+   26,
+   27
+  ],
+  "caption+dom+regions+diff": [
+   27,
+   27
+  ]
+ },
+ "by_mode": {
+  "caption|page": [
+   10,
+   13
+  ],
+  "caption+ocr+regions+diff|page": [
+   12,
+   13
+  ],
+  "caption+dom+regions+diff|page": [
+   13,
+   13
+  ],
+  "caption|image": [
+   12,
+   14
+  ],
+  "caption+ocr+regions+diff|image": [
+   14,
+   14
+  ],
+  "caption+dom+regions+diff|image": [
+   14,
+   14
+  ]
+ },
+ "by_kind": {
+  "caption|text": [
+   7,
+   7
+  ],
+  "caption|state": [
+   1,
+   1
+  ],
+  "caption|colour": [
+   7,
+   7
+  ],
+  "caption+ocr+regions+diff|text": [
+   7,
+   7
+  ],
+  "caption+ocr+regions+diff|state": [
+   1,
+   1
+  ],
+  "caption+ocr+regions+diff|colour": [
+   7,
+   7
+  ],
+  "caption+dom+regions+diff|text": [
+   7,
+   7
+  ],
+  "caption+dom+regions+diff|state": [
+   1,
+   1
+  ],
+  "caption+dom+regions+diff|colour": [
+   7,
+   7
+  ],
+  "caption|position": [
+   3,
+   4
+  ],
+  "caption+ocr+regions+diff|position": [
+   4,
+   4
+  ],
+  "caption+dom+regions+diff|position": [
+   4,
+   4
+  ],
+  "caption|bug": [
+   2,
+   4
+  ],
+  "caption+ocr+regions+diff|bug": [
+   3,
+   4
+  ],
+  "caption+dom+regions+diff|bug": [
+   4,
+   4
+  ],
+  "caption|motion": [
+   2,
+   4
+  ],
+  "caption+ocr+regions+diff|motion": [
+   4,
+   4
+  ],
+  "caption+dom+regions+diff|motion": [
+   4,
+   4
+  ]
+ },
+ "mean_prompt_tokens": {
+  "caption": 398,
+  "caption+ocr+regions+diff": 963,
+  "caption+dom+regions+diff": 1084
+ },
+ "n_rows": 81,
+ "label": "qwen3.5-4b-q4km-cpu-caption"
+}
