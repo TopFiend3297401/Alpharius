@@ -25,7 +25,8 @@ quantised models (not yet published). Alpharius is the "make it better" half; Co
   - `projects/opencode-configs/` — copy-paste hardened configs for running small models in OpenCode,
     plus the grounding layer: an always-on tool inventory and a `/ground` command.
   - `projects/exoskeleton-mcp/` — an MCP server that compensates for small-model tool-mechanics
-    failures (design stage).
+    failures: fuzzy `find_file`, fenced `read_file`, anchored fuzzy `edit_file`, and the opt-in
+    `look_at_screen`. v0.1.0, working, 34 tests.
   - `projects/screen-text/` — screen-to-text for models without vision: a page's DOM with measured
     layout bugs, OCR with positions, colour regions and frame-to-frame motion, so a text-only model
     can check what it built. Also the exoskeleton's opt-in `look_at_screen` tool.
