@@ -51,6 +51,7 @@ Non-local URLs are refused unless `--allow-remote` is given.
 
 1. Look after every visual change, not once at the end. Looking again is allowed: the
    exoskeleton does not count it as a repeated call.
-2. Trust measurements (`dom` flags, positions, `diff`) over impressions. If a layer does not
+2. Trust measurements (`dom` flags, positions, `diff`) over impressions. A flag is a measurement, not
+   a verdict: `LOW-CONTRAST` on a muted caption may be the design, so fix it when the text matters. If a layer does not
    mention something, it is not evidence that the thing is absent: say "not reported".
 3. Fix flagged bugs in the source, then look again to confirm the flag is gone.

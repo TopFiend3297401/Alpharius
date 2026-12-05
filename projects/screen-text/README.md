@@ -15,7 +15,8 @@ what is on a screen (a page it built, a canvas game, an app screenshot) from a t
 Defaults: a page gets `dom,regions` (+`diff` with 2+ frames, +`ocr` when a canvas, image or video
 covers 10 % of the viewport); images get `ocr,regions` (+`diff`). Pixel content also gets `caption`
 when `SCREEN_TEXT_CAPTION_URL` is set. The eval below is what chose them: on a 4B text model,
-`dom+ocr+regions+diff` answered 26 of 27 questions, any one layer at most 17.
+`dom+ocr+regions+diff` answered 26 of 27 questions; no single non-caption layer got more than 17
+(a caption alone got 22).
 
 ## Install and run
 
@@ -26,11 +27,12 @@ uv run screen-text eval/fixtures/f3-bugs.html
 uv run screen-text eval/fixtures/p2-motion.html --frames 3 --interval 400
 uv run screen-text game.html --press ArrowRight --frames 2
 uv run screen-text a.png b.png --layers ocr,regions,diff
-uv run python -m unittest discover -s tests     # 26 tests: real Chromium, real OCR, a stub model server
+uv run python -m unittest discover -s tests     # 27 tests: real Chromium, real OCR, a stub model server
 ```
 
 - **No browser is downloaded.** It uses the newest Playwright-cached `chrome-headless-shell`, else a
-  system Chromium, else `$SCREEN_TEXT_CHROME`. The GPU is disabled in the browser (no VRAM taken).
+  system Chromium, else `$SCREEN_TEXT_CHROME`. The browser runs with the GPU disabled. During a render, no Chromium process held a `/dev/dri` handle
+  (measured).
 - **Local targets only by default.** Files, `file://`, and `http(s)://localhost|127.0.0.1`. Anything
   else needs `--allow-remote`.
 - **Through the exoskeleton:** `EXOSKELETON_SCREEN=1` lists the `look_at_screen` tool in

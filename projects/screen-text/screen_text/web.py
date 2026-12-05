@@ -77,11 +77,19 @@ LAYOUT_JS = r"""
   const out = [], els = [];
   const interactive = new Set(['A','BUTTON','INPUT','SELECT','TEXTAREA','SUMMARY','LABEL']);
   const media = new Set(['CANVAS','IMG','SVG','VIDEO','IFRAME']);
-  const rgb = s => { const m = s.match(/[\d.]+/g); return m ? m.slice(0,4).map(Number) : null; };
+  // Computed colours can come back as rgb(), oklch(), color(display-p3 ...): let the browser
+  // convert any of them to sRGB by painting one pixel.
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', {willReadFrequently: true});
+  const rgb = s => { if (!s) return null; cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = s;
+                     cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data;
+                     return [d[0], d[1], d[2], d[3] / 255]; };
   const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v/12.92 : ((v+0.055)/1.055)**2.4; };
                      return 0.2126*f(c[0]) + 0.7152*f(c[1]) + 0.0722*f(c[2]); };
-  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor);
-                        if (c && (c.length < 4 || c[3] > 0.5)) return c; } return [255,255,255]; };
+  // The first opaque background up the tree; null when an image or gradient comes first (contrast unknown).
+  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e);
+                        if (c.backgroundImage && c.backgroundImage !== 'none') return null;
+                        const b = rgb(c.backgroundColor); if (b && b[3] > 0.5) return b; } return [255,255,255]; };
   const hex = c => '#' + c.slice(0,3).map(v => Math.round(v).toString(16).padStart(2,'0')).join('');
   // A "box" is the nearest ancestor drawn as a panel: a border, a shadow, or a background that
   // differs from its parent's. Items name their box, so a model can tell which card a price is in.
@@ -91,8 +99,8 @@ LAYOUT_JS = r"""
       if (boxId.has(e)) return boxId.get(e);
       const c = getComputedStyle(e);
       const bw = parseFloat(c.borderTopWidth) + parseFloat(c.borderLeftWidth);
-      const bgc = rgb(c.backgroundColor), own = bgc && (bgc.length < 4 || bgc[3] > 0.5) ? hex(bgc) : null;
-      const parentBg = e.parentElement ? hex(bgOf(e.parentElement)) : null;
+      const bgc = rgb(c.backgroundColor), own = bgc && bgc[3] > 0.5 ? hex(bgc) : null;
+      const pb = e.parentElement ? bgOf(e.parentElement) : null, parentBg = pb ? hex(pb) : null;
       if ((bw > 0 && c.borderTopStyle !== 'none') || c.boxShadow !== 'none' || (own && own !== parentBg)) {
         const r = e.getBoundingClientRect();
         if (r.width < 8 || r.height < 8) continue;
@@ -118,14 +126,19 @@ LAYOUT_JS = r"""
     const isM = media.has(tag);
     if (!text && !isI && !isM) continue;
     const flags = [];
-    if (r.width < 1 || r.height < 1) flags.push('ZERO-SIZE');
-    if (r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) flags.push('OUTSIDE-VIEWPORT');
+    let fold = false;
+    if (r.width <= 2 || r.height <= 2) {
+      if (!isI) continue;  // visually hidden on purpose (screen-reader text); a hidden control is a bug
+      flags.push('ZERO-SIZE');
+    }
+    if (r.right < 0 || r.bottom < 0 || r.left > vw) flags.push('OUTSIDE-VIEWPORT');
+    else if (r.top > vh) fold = true;  // below the fold: normal on a long page, not a bug
     else if (r.left < 0 || r.right > vw + 1) flags.push('CUT-OFF-SIDEWAYS');
     if ((cs.overflow + cs.overflowX + cs.overflowY).includes('hidden') || cs.textOverflow === 'ellipsis') {
       if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) flags.push('TEXT-CLIPPED');
     }
     let fg = rgb(cs.color), bg = bgOf(el), contrast = null;
-    if (text && fg) { const a = lum(fg), b = lum(bg); contrast = (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+    if (text && fg && bg) { const a = lum(fg), b = lum(bg); contrast = (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
                       if (contrast < 3) flags.push('LOW-CONTRAST ' + contrast.toFixed(1)); }
     let label = text;
     if (!label) label = el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('placeholder') ||
@@ -133,19 +146,37 @@ LAYOUT_JS = r"""
     if (tag === 'SELECT' && el.selectedOptions[0]) label = (label ? label + ' = ' : '') + el.selectedOptions[0].text;
     else if (tag === 'INPUT' && el.value && label !== el.value) label += ' = ' + el.value;
     const role = el.getAttribute('role') || (tag === 'INPUT' ? 'input:' + (el.type || 'text') : tag.toLowerCase());
-    els.push({el, r});
+    // Overlap is judged on what is drawn: a text element's own text runs, not its (often much
+    // wider) block box; a control's whole box.
+    let c = r;
+    if (text && !isI) {
+      const rg = document.createRange(); let u = null;
+      for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) {
+        rg.selectNodeContents(n); const b = rg.getBoundingClientRect();
+        u = u ? {left: Math.min(u.left, b.left), top: Math.min(u.top, b.top), right: Math.max(u.right, b.right), bottom: Math.max(u.bottom, b.bottom)}
+              : {left: b.left, top: b.top, right: b.right, bottom: b.bottom};
+      }
+      if (u) c = {...u, width: u.right - u.left, height: u.bottom - u.top};
+    }
+    els.push({el, r: c, field: ['INPUT','TEXTAREA','SELECT'].includes(tag)});
     out.push({role, label: String(label).slice(0, 80), x: r.left, y: r.top, w: r.width, h: r.height,
-              fg: fg ? hex(fg) : null, bg: hex(bg), size: cs.fontSize, weight: cs.fontWeight,
+              fg: fg ? hex(fg) : null, bg: bg ? hex(bg) : null, fold, media: isM, size: cs.fontSize, weight: cs.fontWeight,
               disabled: !!el.disabled, checked: el.checked === true, flags, box: boxOf(el)});
   }
   // Overlap between interactive or text boxes that are not nested in each other.
+  // Skipped: media (a canvas or svg under labels is usually the design), and a control lying wholly
+  // inside a form field (an inset clear button or icon). Anything else covering text is reported.
+  const inside = (p, q) => p.left >= q.left - 4 && p.right <= q.right + 4 && p.top >= q.top - 4 && p.bottom <= q.bottom + 4;
+  const nOver = new Array(els.length).fill(0);
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
     const a = els[i], b = els[j];
     if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    if (out[i].media || out[j].media || !out[i].label || !out[j].label) continue;
+    if ((b.field && inside(a.r, b.r)) || (a.field && inside(b.r, a.r))) continue;
     const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
     const iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (ix > 2 && iy > 2) { const s = Math.min(a.r.width*a.r.height, b.r.width*b.r.height);
-      if (s > 0 && ix*iy / s > 0.2) out[i].flags.push('OVERLAPS "' + out[j].label.slice(0,30) + '"'); }
+      if (s > 0 && ix*iy / s > 0.2 && ++nOver[i] <= 3) out[i].flags.push('OVERLAPS "' + out[j].label.slice(0,30) + '"'); }
   }
   const de = document.documentElement;
   return {title: document.title, vw, vh, docW: de.scrollWidth, docH: de.scrollHeight,
@@ -173,9 +204,11 @@ def layout_text(info: dict) -> str:
         cx, cy = (it["x"] + it["w"] / 2) / vw, (it["y"] + it["h"] / 2) / vh
         label = f' "{it["label"]}"' if it["label"] else ""
         state = (" disabled" if it["disabled"] else "") + (" checked" if it["checked"] else "")
-        colour = (f" text {_named(it['fg'])} on {_named(it['bg'])}" if it["fg"] and it["label"]
-                  else f" bg {_named(it['bg'])}")
+        bg = _named(it["bg"]) if it["bg"] else "an image or gradient"
+        colour = f" text {_named(it['fg'])} on {bg}" if it["fg"] and it["label"] else f" bg {bg}"
         where = f" [in box {it['box']}]" if it.get("box") else ""
+        if it.get("fold"):
+            where += " (below the fold)"
         flags = (" !" + ", ".join(it["flags"])) if it["flags"] else ""
         lines.append(f"- {it['role']}{label}{state}{where}: {zone(min(max(cx, 0), 1), min(max(cy, 0), 1))}, "
                      f"x {pct(it['x'] / vw)} y {pct(it['y'] / vh)} w {pct(it['w'] / vw)} h {pct(it['h'] / vh)},"

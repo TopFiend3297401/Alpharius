@@ -155,6 +155,26 @@ class PageTests(unittest.TestCase):
             text, _ = look([str(p)], layers=("dom",), actions=["key:ArrowRight"])
             self.assertIn('"pressed ArrowRight"', text)
 
+    def test_clean_page_raises_no_flags(self):
+        # The false positives found on real pages: screen-reader-only text, an inset clear button,
+        # content below the fold, oklch() colours, text on a gradient.
+        html = """<body style='margin:0;font:16px sans-serif'>
+          <span style='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)'>Sort by</span>
+          <div style='position:relative;width:300px'><input value='query' style='width:300px'>
+            <button style='position:absolute;right:4px;top:2px'>x</button></div>
+          <p style='color:oklch(0.25 0.02 250)'>Dark slate text</p>
+          <p style='background:linear-gradient(#000,#333);color:#fff'>On a gradient</p>
+          <div style='height:2000px'></div><p>Footer far below</p></body>"""
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "clean.html")
+            p.write_text(html)
+            text, _ = look([str(p)], layers=("dom",))
+        self.assertNotIn(" !", text, text)
+        self.assertNotIn("Sort by", text)
+        self.assertIn('"Footer far below" (below the fold)', text)
+        self.assertRegex(text, r'"Dark slate text": .*text #[0-9a-f]{6} (black|dark grey|navy)')
+        self.assertIn("on an image or gradient", text)
+
     def test_big_canvas_page_gets_ocr_by_default(self):
         text, _ = look([str(self.FX / "p1-game.html")], width=800, height=600)
         self.assertIn("## Text on screen (OCR", text)
@@ -208,7 +228,11 @@ class StubModel(http.server.BaseHTTPRequestHandler):
             ans = None
         ans = ans or ("The score is 120." if ("SCORE 120" in user and "score" in user.split("Question:")[-1].lower()) \
             else "<think>hmm</think>unknown")
-        out = json.dumps({"choices": [{"message": {"content": ans}}], "usage": {"prompt_tokens": len(user) // 4}})
+        finish = "stop"
+        if "Which colour" in user.split("Question:")[-1] or "What colour" in user.split("Question:")[-1]:
+            ans, finish = "<think>still thinking about colours", "length"  # a reasoning model out of tokens
+        out = json.dumps({"choices": [{"message": {"content": ans}, "finish_reason": finish}],
+                          "usage": {"prompt_tokens": len(user) // 4}})
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -255,12 +279,15 @@ class AskDryRun(unittest.TestCase):
                                 f"http://127.0.0.1:{srv.server_port}/v1", "--label", label, "--no-think",
                                 "--fixtures", "p1-game", "--mixes", "none,ocr,regions"],
                                capture_output=True, text=True, timeout=60)
-            self.assertEqual(r.returncode, 0, r.stderr)
+            # The colour question comes back empty and cut off: an error row and exit 1, never a "fail".
+            self.assertEqual(r.returncode, 1, r.stderr)
+            self.assertIn("call(s) failed", r.stderr)
             s = json.loads((ROOT / "eval" / "results" / f"{label}.summary.json").read_text())
             # Only the OCR mix carries "SCORE 120", so exactly one question passes, in that mix.
             self.assertEqual(s["overall"]["ocr"], [1, 3])
             self.assertEqual(s["overall"]["none"], [0, 3])
             self.assertEqual(s["overall"]["regions"], [0, 3])
+            self.assertEqual(s["errors"], 3)  # one colour question x three mixes
             self.assertEqual(len(StubModel.seen), 9)
             self.assertEqual(StubModel.seen[0]["chat_template_kwargs"], {"enable_thinking": False})
             self.assertEqual(StubModel.seen[0]["temperature"], 0)

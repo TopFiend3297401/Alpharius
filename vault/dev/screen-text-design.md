@@ -16,12 +16,12 @@ questions about known screens.
 | D2 | `look_at_screen` is **off by default** | Every listed tool costs prompt tokens on every request. Most tasks have no screen |
 | D3 | `look_at_screen` is **exempt from repeat detection** | Looking again after a fix is the point. The edit may come from the harness's own tools, which the server cannot see |
 | D4 | Local targets only by default: files, `file://`, `http(s)://localhost`. `--allow-remote` opens it. The exoskeleton refuses `file://` and paths outside the repo | Matches the repo jail; a model has no reason to render the internet |
-| D5 | No browser download. Use the newest Playwright-cached `chrome-headless-shell`, then a system Chromium. Launch with the GPU disabled | Measured no VRAM change from renders while a live eval held the card |
-| D6 | DOM layer is our own walk with `getBoundingClientRect` and computed style, not Playwright's aria snapshot | The aria snapshot carries roles and names but no geometry or colour. Overlap, clipping and contrast need both |
+| D5 | No browser download. Use the newest Playwright-cached `chrome-headless-shell`, then a system Chromium. Launch with the GPU disabled | MEASURED: during a render, no Chromium process held a `/dev/dri` handle. A VRAM before/after was not usable because a live eval was moving it |
+| D6 | DOM layer is our own walk with `getBoundingClientRect` and computed style, not Playwright's aria snapshot | MEASURED: `aria_snapshot()` returns `- textbox: query` / `- button "x"`, with no geometry or colour. Overlap, clipping and contrast need both |
 | D7 | DOM layer v2: each element names its **box** (nearest ancestor drawn as a panel), and every hex colour carries a colour word | v1 lost "which card is the badge in" (the 4B said Basic was the most popular plan). v2 page score 11/13 to 13/13 |
 | D8 | OCR is rapidocr 3.10 (PP-OCRv6 ONNX models ship **inside the wheel**, sha256 checked against PyPI) on onnxruntime CPU | No tesseract binary on Origin, and a system install is Jamie's call. Nothing downloads at first run (checked: no model cache dir appeared) |
 | D9 | The colour grid quantises at full resolution, and a non-background colour covering 3 % of a cell wins the cell | Averaging erased 1-2 px plotted lines (the simbio curves vanished) |
-| D10 | **`regions`** (a list of colour regions with positions in words) is the default; the **letter `grid` is kept but never default** | Grid adds ~450-500 tokens and no score: `all` = `dom+ocr+regions+diff` at 26/27. `ocr+grid+diff` 21 vs `ocr+regions+diff` 22 |
+| D10 | **`regions`** (a list of colour regions with positions in words) is the default; the **letter `grid` is kept but never default** | Adding the grid to the four layers cost +456 tokens for no measured gain (26/27 both ways). Grid vs regions on their own (5 vs 4) or with OCR (21 vs 22) is inside the noise. Scope: one 48-column encoding, reasoning off, one 4B reader |
 | D11 | Defaults: page = `dom,regions` (+`diff` with 2+ frames); **+`ocr` when a canvas, image or video covers 10 % of the viewport**; images = `ocr,regions` (+`diff`) | From the eval below. The canvas rule exists because a canvas game is a page whose DOM says nothing |
 | D12 | `caption` is any OpenAI-compatible vision endpoint (`SCREEN_TEXT_CAPTION_URL`), added to pixel defaults **only when configured**, and labelled "an opinion, not a measurement" | Best single layer on pixel-only screens, but 13-28 s a frame on the CPU. Standalone: no dependency on the Let-Loose hub |
 
@@ -52,7 +52,8 @@ What it shows:
 - **No layer alone is enough; complementary pairs are.** DOM answers pages (13/13) and nothing in
   pixels. OCR answers text. `diff` answers every motion question (4/4) and nothing else.
 - **The baseline is honest**: with no description the model said "unknown" 27 of 27 times.
-- **ASCII on its own is the weakest layer** (grid 5/27). The original idea works only as one part.
+- **The ASCII grid alone answers little** (5/27, the same as regions 4 and diff 4). The original idea is
+  worth having only as one layer among others, and the regions list carries the same facts more cheaply.
 - **Measured flags beat pixels for layout bugs**: DOM 4/4 on bug questions; OCR + regions 1/4.
 - The one miss without a caption (p3: "which quarter has the tallest bar") needs joining a region's
   x position to an OCR label. The 4B did not; the caption did it for it.
@@ -67,6 +68,24 @@ Caveats (READ these before quoting the numbers):
   e.g. "Ultra-Quiet Mechanic..." is the truncated title). The table is the run after those fixes,
   re-graded with `ask.py --regrade`; the first run is kept as `*.v1-domv1.*`.
 - Q&A is a proxy. The real test is the loop: a text-only model builds a page, looks, fixes.
+
+## Flag specificity (MEASURED, 2026-12-05)
+
+Every bug question in the eval has a bug, so the flags were also run over 13 pages that are not
+broken: the 8 Coppice Sim reference pages and 5 Certamen mockups. The first version raised 63
+flags. Five rules were wrong, and each has a test now (`test_clean_page_raises_no_flags`):
+
+| False positive | Fix |
+|---|---|
+| `OUTSIDE-VIEWPORT` on everything below the fold | Below the fold is a note, "(below the fold)", not a flag |
+| `ZERO-SIZE` / `TEXT-CLIPPED` on screen-reader-only text | Elements 2 px or smaller are dropped, unless they are controls |
+| `OVERLAPS` against a full-diagram SVG | Media is never an overlap partner |
+| `OVERLAPS` for an inset clear button in a search box | A control wholly inside a form field is skipped. Text overlap uses the drawn text runs, not the block box |
+| Colours read wrong from `oklch()` / `color()` | Colours are converted to sRGB by painting a pixel |
+
+After the fixes, the only flags left on those pages are 26 `LOW-CONTRAST` (2.5 and 2.9:1, muted 11-12 px
+labels). Those are real WCAG failures, and they may also be deliberate. The skill now says so.
+The eval ran on the DOM layer before these fixes; on the eval fixtures the flags are the same.
 
 ## Waiting for the GPU
 

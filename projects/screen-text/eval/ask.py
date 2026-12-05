@@ -58,8 +58,8 @@ def grade(answer, q):
     return ok, a
 
 
-def call(url, model, system, user, no_think, timeout):
-    body = {"model": model, "temperature": 0, "max_tokens": 160,
+def call(url, model, system, user, no_think, timeout, max_tokens=160):
+    body = {"model": model, "temperature": 0, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if no_think:
         body["chat_template_kwargs"] = {"enable_thinking": False}
@@ -67,8 +67,15 @@ def call(url, model, system, user, no_think, timeout):
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         d = json.load(r)
-    msg = d["choices"][0]["message"]
-    return (msg.get("content") or ""), d.get("usage", {})
+    ch = d["choices"][0]
+    content = ch["message"].get("content") or ""
+    # A reasoning model can spend max_tokens thinking and return no answer: that is a harness
+    # failure, not a wrong answer, so it is reported as an error row rather than graded.
+    stripped = re.sub(r"<think>.*?(</think>|$)", "", content, flags=re.S | re.I).strip()
+    if not stripped or ch.get("finish_reason") == "length":
+        raise ValueError(f"empty or cut-off answer (finish_reason={ch.get('finish_reason')}); "
+                         f"raise --max-tokens or turn reasoning off")
+    return content, d.get("usage", {})
 
 
 def main(argv=None):
@@ -80,6 +87,7 @@ def main(argv=None):
     ap.add_argument("--fixtures", help="comma list of fixture ids (default all prepared)")
     ap.add_argument("--no-think", action="store_true", help="send chat_template_kwargs enable_thinking=false")
     ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--max-tokens", type=int, default=160)
     ap.add_argument("--regrade", action="store_true",
                     help="re-grade <label>.raw.jsonl against the current questions.json; asks nothing")
     a = ap.parse_args(argv)
@@ -111,7 +119,7 @@ def main(argv=None):
                 user = f"{screen}\n\nQuestion: {q['q']}"
                 t = time.perf_counter()
                 try:
-                    ans, usage = call(a.url, a.model, SYSTEM, user, a.no_think, a.timeout)
+                    ans, usage = call(a.url, a.model, SYSTEM, user, a.no_think, a.timeout, a.max_tokens)
                     err = None
                 except Exception as e:
                     ans, usage, err = "", {}, f"{type(e).__name__}: {e}"
@@ -169,6 +177,7 @@ def summarise(rows):
         "by_kind": {f"{m}|{k}": v for (m, k), v in kind.items()},
         "mean_prompt_tokens": {m: round(sum(v) / len(v)) for m, v in tokens.items()},
         "n_rows": len(rows),
+        "errors": sum(1 for r in rows if r.get("error")),
     }
 
 

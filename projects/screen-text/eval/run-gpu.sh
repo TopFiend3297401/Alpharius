@@ -23,7 +23,7 @@ for s in "${SETUPS[@]}"; do
   echo "== $s on :$port ($model)"
   lab up "$s"
   trap 'lab down' EXIT
-  python3 eval/ask.py --url "http://127.0.0.1:$port/v1" --model "$model" --label "$s" --no-think || echo "ask.py reported failed calls for $s"
+  python3 eval/ask.py --url "http://127.0.0.1:$port/v1" --model "$model" --label "$s" --no-think --max-tokens 4096 || echo "ask.py reported failed calls for $s"
   lab down
   trap - EXIT
 done
