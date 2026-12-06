@@ -41,11 +41,11 @@
    27
   ],
   "dom+ocr+regions+diff": [
-   24,
+   26,
    27
   ],
   "all": [
-   23,
+   26,
    27
   ]
  },
@@ -139,11 +139,11 @@
    14
   ],
   "dom+ocr+regions+diff|image": [
-   11,
+   13,
    14
   ],
   "all|image": [
-   10,
+   13,
    14
   ]
  },
@@ -269,7 +269,7 @@
    7
   ],
   "dom+ocr+regions+diff|text": [
-   6,
+   7,
    7
   ],
   "dom+ocr+regions+diff|state": [
@@ -281,7 +281,7 @@
    7
   ],
   "all|text": [
-   6,
+   7,
    7
   ],
   "all|state": [
@@ -289,7 +289,7 @@
    1
   ],
   "all|colour": [
-   6,
+   7,
    7
   ],
   "none|position": [
@@ -429,11 +429,11 @@
    4
   ],
   "dom+ocr+regions+diff|motion": [
-   3,
+   4,
    4
   ],
   "all|motion": [
-   3,
+   4,
    4
   ]
  },
@@ -448,10 +448,10 @@
   "ocr+regions+diff": 677,
   "ocr+grid+diff": 924,
   "dom+ocr": 795,
-  "dom+ocr+regions+diff": 1082,
-  "all": 1544
+  "dom+ocr+regions+diff": 1079,
+  "all": 1535
  },
  "n_rows": 324,
- "errors": 5,
+ "errors": 0,
  "label": "qwen4-35b-a3b-q4km"
 }
