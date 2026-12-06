@@ -88,11 +88,15 @@ def main(argv=None):
     ap.add_argument("--no-think", action="store_true", help="send chat_template_kwargs enable_thinking=false")
     ap.add_argument("--timeout", type=int, default=300)
     ap.add_argument("--max-tokens", type=int, default=160)
+    ap.add_argument("--fill-errors", action="store_true",
+                    help="re-ask only the rows of <label>.raw.jsonl that errored (engine died), in place")
     ap.add_argument("--regrade", action="store_true",
                     help="re-grade <label>.raw.jsonl against the current questions.json; asks nothing")
     a = ap.parse_args(argv)
     if a.regrade:
         return regrade(a.label)
+    if a.fill_errors:
+        return fill_errors(a)
     spec = json.loads((HERE / "questions.json").read_text())
     mixes = [m.strip() for m in a.mixes.split(",")]
     for m in mixes:
@@ -141,6 +145,36 @@ def main(argv=None):
         print(f"\n{errors} call(s) failed: see the raw file", file=sys.stderr)
         return 1
     return 0
+
+
+def fill_errors(a):
+    """Re-ask the error rows of an earlier run, keeping every answered row as it was."""
+    spec = json.loads((HERE / "questions.json").read_text())
+    qs = {fx["id"]: fx["questions"] for fx in spec["fixtures"]}
+    p = HERE / "results" / f"{a.label}.raw.jsonl"
+    rows = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+    todo = [r for r in rows if r.get("error")]
+    print(f"{len(todo)} error row(s) to re-ask")
+    for r in todo:
+        rec = json.loads((HERE / "out" / f"{r['fixture']}.json").read_text())
+        q = qs[r["fixture"]][r["q"]]
+        user = f"{prompt_for(rec, MIXES[r['mix']])}\n\nQuestion: {q['q']}"
+        t = time.perf_counter()
+        try:
+            ans, usage = call(a.url, a.model, SYSTEM, user, a.no_think, a.timeout, a.max_tokens)
+            err = None
+        except Exception as e:
+            ans, usage, err = "", {}, f"{type(e).__name__}: {e}"
+        ok, clean = grade(ans, q)
+        r.update(ok=ok, answer=clean[:300], error=err, prompt_tokens=usage.get("prompt_tokens"),
+                 seconds=round(time.perf_counter() - t, 2), refilled=True)
+        print(f"{r['fixture']:14s} {r['mix']:17s} q{r['q']} {'PASS' if ok else 'fail'}  {err or clean[:70]!r}", flush=True)
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    s = summarise(rows)
+    s["label"] = a.label
+    (HERE / "results" / f"{a.label}.summary.json").write_text(json.dumps(s, indent=1))
+    print_tables(s, list(MIXES))
+    return 1 if s["errors"] else 0
 
 
 def regrade(label):

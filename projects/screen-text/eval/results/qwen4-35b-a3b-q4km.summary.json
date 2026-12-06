@@ -1,0 +1,457 @@
+{
+ "overall": {
+  "none": [
+   1,
+   27
+  ],
+  "dom": [
+   13,
+   27
+  ],
+  "ocr": [
+   17,
+   27
+  ],
+  "regions": [
+   10,
+   27
+  ],
+  "grid": [
+   10,
+   27
+  ],
+  "diff": [
+   6,
+   27
+  ],
+  "dom+regions+diff": [
+   20,
+   27
+  ],
+  "ocr+regions+diff": [
+   24,
+   27
+  ],
+  "ocr+grid+diff": [
+   25,
+   27
+  ],
+  "dom+ocr": [
+   20,
+   27
+  ],
+  "dom+ocr+regions+diff": [
+   24,
+   27
+  ],
+  "all": [
+   23,
+   27
+  ]
+ },
+ "by_mode": {
+  "none|page": [
+   1,
+   13
+  ],
+  "dom|page": [
+   13,
+   13
+  ],
+  "ocr|page": [
+   10,
+   13
+  ],
+  "regions|page": [
+   4,
+   13
+  ],
+  "grid|page": [
+   4,
+   13
+  ],
+  "diff|page": [
+   2,
+   13
+  ],
+  "dom+regions+diff|page": [
+   13,
+   13
+  ],
+  "ocr+regions+diff|page": [
+   11,
+   13
+  ],
+  "ocr+grid+diff|page": [
+   11,
+   13
+  ],
+  "dom+ocr|page": [
+   13,
+   13
+  ],
+  "dom+ocr+regions+diff|page": [
+   13,
+   13
+  ],
+  "all|page": [
+   13,
+   13
+  ],
+  "none|image": [
+   0,
+   14
+  ],
+  "dom|image": [
+   0,
+   14
+  ],
+  "ocr|image": [
+   7,
+   14
+  ],
+  "regions|image": [
+   6,
+   14
+  ],
+  "grid|image": [
+   6,
+   14
+  ],
+  "diff|image": [
+   4,
+   14
+  ],
+  "dom+regions+diff|image": [
+   7,
+   14
+  ],
+  "ocr+regions+diff|image": [
+   13,
+   14
+  ],
+  "ocr+grid+diff|image": [
+   14,
+   14
+  ],
+  "dom+ocr|image": [
+   7,
+   14
+  ],
+  "dom+ocr+regions+diff|image": [
+   11,
+   14
+  ],
+  "all|image": [
+   10,
+   14
+  ]
+ },
+ "by_kind": {
+  "none|text": [
+   0,
+   7
+  ],
+  "none|state": [
+   1,
+   1
+  ],
+  "none|colour": [
+   0,
+   7
+  ],
+  "dom|text": [
+   3,
+   7
+  ],
+  "dom|state": [
+   1,
+   1
+  ],
+  "dom|colour": [
+   3,
+   7
+  ],
+  "ocr|text": [
+   7,
+   7
+  ],
+  "ocr|state": [
+   1,
+   1
+  ],
+  "ocr|colour": [
+   3,
+   7
+  ],
+  "regions|text": [
+   0,
+   7
+  ],
+  "regions|state": [
+   0,
+   1
+  ],
+  "regions|colour": [
+   6,
+   7
+  ],
+  "grid|text": [
+   0,
+   7
+  ],
+  "grid|state": [
+   1,
+   1
+  ],
+  "grid|colour": [
+   5,
+   7
+  ],
+  "diff|text": [
+   0,
+   7
+  ],
+  "diff|state": [
+   1,
+   1
+  ],
+  "diff|colour": [
+   1,
+   7
+  ],
+  "dom+regions+diff|text": [
+   3,
+   7
+  ],
+  "dom+regions+diff|state": [
+   1,
+   1
+  ],
+  "dom+regions+diff|colour": [
+   5,
+   7
+  ],
+  "ocr+regions+diff|text": [
+   7,
+   7
+  ],
+  "ocr+regions+diff|state": [
+   1,
+   1
+  ],
+  "ocr+regions+diff|colour": [
+   7,
+   7
+  ],
+  "ocr+grid+diff|text": [
+   7,
+   7
+  ],
+  "ocr+grid+diff|state": [
+   1,
+   1
+  ],
+  "ocr+grid+diff|colour": [
+   7,
+   7
+  ],
+  "dom+ocr|text": [
+   7,
+   7
+  ],
+  "dom+ocr|state": [
+   1,
+   1
+  ],
+  "dom+ocr|colour": [
+   4,
+   7
+  ],
+  "dom+ocr+regions+diff|text": [
+   6,
+   7
+  ],
+  "dom+ocr+regions+diff|state": [
+   1,
+   1
+  ],
+  "dom+ocr+regions+diff|colour": [
+   7,
+   7
+  ],
+  "all|text": [
+   6,
+   7
+  ],
+  "all|state": [
+   1,
+   1
+  ],
+  "all|colour": [
+   6,
+   7
+  ],
+  "none|position": [
+   0,
+   4
+  ],
+  "dom|position": [
+   1,
+   4
+  ],
+  "ocr|position": [
+   2,
+   4
+  ],
+  "regions|position": [
+   2,
+   4
+  ],
+  "grid|position": [
+   2,
+   4
+  ],
+  "diff|position": [
+   0,
+   4
+  ],
+  "dom+regions+diff|position": [
+   3,
+   4
+  ],
+  "ocr+regions+diff|position": [
+   3,
+   4
+  ],
+  "ocr+grid+diff|position": [
+   4,
+   4
+  ],
+  "dom+ocr|position": [
+   2,
+   4
+  ],
+  "dom+ocr+regions+diff|position": [
+   3,
+   4
+  ],
+  "all|position": [
+   3,
+   4
+  ],
+  "none|bug": [
+   0,
+   4
+  ],
+  "dom|bug": [
+   4,
+   4
+  ],
+  "ocr|bug": [
+   2,
+   4
+  ],
+  "regions|bug": [
+   0,
+   4
+  ],
+  "grid|bug": [
+   0,
+   4
+  ],
+  "diff|bug": [
+   0,
+   4
+  ],
+  "dom+regions+diff|bug": [
+   4,
+   4
+  ],
+  "ocr+regions+diff|bug": [
+   2,
+   4
+  ],
+  "ocr+grid+diff|bug": [
+   2,
+   4
+  ],
+  "dom+ocr|bug": [
+   4,
+   4
+  ],
+  "dom+ocr+regions+diff|bug": [
+   4,
+   4
+  ],
+  "all|bug": [
+   4,
+   4
+  ],
+  "none|motion": [
+   0,
+   4
+  ],
+  "dom|motion": [
+   1,
+   4
+  ],
+  "ocr|motion": [
+   2,
+   4
+  ],
+  "regions|motion": [
+   2,
+   4
+  ],
+  "grid|motion": [
+   2,
+   4
+  ],
+  "diff|motion": [
+   4,
+   4
+  ],
+  "dom+regions+diff|motion": [
+   4,
+   4
+  ],
+  "ocr+regions+diff|motion": [
+   4,
+   4
+  ],
+  "ocr+grid+diff|motion": [
+   4,
+   4
+  ],
+  "dom+ocr|motion": [
+   2,
+   4
+  ],
+  "dom+ocr+regions+diff|motion": [
+   3,
+   4
+  ],
+  "all|motion": [
+   3,
+   4
+  ]
+ },
+ "mean_prompt_tokens": {
+  "none": 122,
+  "dom": 519,
+  "ocr": 393,
+  "regions": 321,
+  "grid": 568,
+  "diff": 194,
+  "dom+regions+diff": 798,
+  "ocr+regions+diff": 677,
+  "ocr+grid+diff": 924,
+  "dom+ocr": 795,
+  "dom+ocr+regions+diff": 1082,
+  "all": 1544
+ },
+ "n_rows": 324,
+ "errors": 5,
+ "label": "qwen4-35b-a3b-q4km"
+}

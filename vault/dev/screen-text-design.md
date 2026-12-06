@@ -87,8 +87,22 @@ After the fixes, the only flags left on those pages are 26 `LOW-CONTRAST` (2.5 a
 labels). Those are real WCAG failures, and they may also be deliberate. The skill now says so.
 The eval ran on the DOM layer before these fixes; on the eval fixtures the flags are the same.
 
-## Waiting for the GPU
+## GPU readers (MEASURED, 2026-12-06)
 
-`eval/run-gpu.sh` runs the same questions on GPU models through `lab` (it refuses while the GPU lock
-is held). Defaults: Qwen3.8-27B Q4_K_M (b11541) and Qwen4-35B-A3B. It shows whether a stronger
-reader still needs every layer, or closes the p3-type joins without a caption.
+`eval/run-gpu.sh` at 06:28-06:38, the same saved layer texts, reasoning off, temperature 0, 4096 tokens.
+
+| Mix | 4B CPU | Qwen3.8-27B Q4_K_M | Qwen4-35B-A3B Q4_K_M |
+|---|---|---|---|
+| none | 0 | 0 | 1 (a lucky "No" on a yes/no) |
+| dom | 13 | 13 | 13 |
+| ocr | 17 | 14 | 17 |
+| regions | 4 | 8 | 10 |
+| grid | 5 | 9 | 10 |
+| ocr+regions+diff | 22 | 25 | 24 |
+| dom+ocr+regions+diff | 26 | **27** | 24 of 25 answered |
+| all | 26 | 27 | 23 of 24 answered |
+
+- **Stronger readers use the colour layers more.** Regions alone went from 4 to 8 to 10. The four-layer mix stays the best value: the grid adds about 450 tokens and nothing on any reader.
+- **The 27B closed the bar-chart join** (p3) that the 4B needed a caption for.
+- **Qwen4 lost 5 calls, and 58 on a first try** (kept in `results/_engine-died-0635/`). The cause is **lab's VRAM guard, not the eval**. The setup (ctx 81920) had 837 MiB free at READY. VRAM grew while it served until 299 MiB was free, under the 300 MiB guard, and the keeper sent SIGKILL (`local-lab/locallab/engine.py`). The log ends mid-task with no core dump. Both deaths came about 2 min 15 s after start. `ask.py` sends no images. It is the same trap the Coppice arms hit on 2026-12-04.
+- **Refill pending:** `ask.py --fill-errors` re-asks only the error rows, at ctx 32768 (reverted after), once the GPU frees.
